@@ -1,6 +1,8 @@
 # todo: this is probably an rws-common thing if more apps need sample rate aware instrumentation
 import os
 
+import logging
+
 from flask import has_request_context, request
 from opentelemetry import trace
 from opentelemetry.exporter.otlp.proto.http.trace_exporter import OTLPSpanExporter
@@ -11,6 +13,13 @@ from opentelemetry.sdk.resources import Resource
 from opentelemetry.sdk.trace import SpanProcessor, TracerProvider
 from opentelemetry.sdk.trace.export import BatchSpanProcessor
 from opentelemetry.sdk.trace.sampling import ParentBased, Sampler, SamplingResult, TraceIdRatioBased
+
+logging.getLogger("opentelemetry").setLevel(logging.DEBUG)
+
+_ch = logging.StreamHandler()
+_ch.setLevel(logging.DEBUG)
+_ch.setFormatter(logging.Formatter("[%(asctime)s] %(name)s: %(levelname)s: %(message)s"))
+logging.getLogger().addHandler(_ch)
 
 def sample_rate(endpoint):
     if endpoint == 'heartbeat':
