@@ -21,6 +21,8 @@ _ch.setLevel(logging.DEBUG)
 _ch.setFormatter(logging.Formatter("[%(asctime)s] %(name)s: %(levelname)s: %(message)s"))
 logging.getLogger().addHandler(_ch)
 
+logging.getLogger("opentelemetry.wtf").info("tracing.py loading")
+
 def sample_rate(endpoint):
     if endpoint == 'heartbeat':
         return 100
@@ -59,6 +61,8 @@ class InheritSampleRate(SpanProcessor):
 
 
 def init_app(app):
+    logging.getLogger("opentelemetry.wtf").info("tracing.py init_app")
+
     if 'OTEL_TRACES_SAMPLER' in os.environ:
         sampler = None
     else:
@@ -72,9 +76,13 @@ def init_app(app):
     provider.add_span_processor(InheritSampleRate())
 
     if os.environ.get('OTEL_EXPORTER_OTLP_ENDPOINT') or os.environ.get('OTEL_EXPORTER_OTLP_TRACES_ENDPOINT'):
+        logging.getLogger("opentelemetry.wtf").info("tracing.py did load span processor")
         provider.add_span_processor(BatchSpanProcessor(OTLPSpanExporter()))
     trace.set_tracer_provider(provider)
 
     FlaskInstrumentor().instrument_app(app)
     SQLAlchemyInstrumentor().instrument()
     Jinja2Instrumentor().instrument()
+    
+    logging.getLogger("opentelemetry.wtf").info("tracing.py did finish instrumenting")
+
