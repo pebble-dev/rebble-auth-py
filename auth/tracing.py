@@ -1,16 +1,12 @@
 # todo: this is probably an rws-common thing if more apps need sample rate aware instrumentation
 import os
 
-import logging
-
-import requests
 from flask import has_request_context, request
 from opentelemetry import propagate, trace
 from opentelemetry.exporter.otlp.proto.http.trace_exporter import OTLPSpanExporter
 from opentelemetry.instrumentation.flask import FlaskInstrumentor
 from opentelemetry.instrumentation.jinja2 import Jinja2Instrumentor
 from opentelemetry.instrumentation.sqlalchemy import SQLAlchemyInstrumentor
-from opentelemetry.proto.collector.trace.v1.trace_service_pb2 import ExportTraceServiceResponse
 from opentelemetry.propagators.composite import CompositePropagator
 from opentelemetry.propagators.textmap import TextMapPropagator, default_getter, default_setter
 from opentelemetry.sdk.resources import Resource
@@ -18,15 +14,6 @@ from opentelemetry.sdk.trace import SpanProcessor, TracerProvider
 from opentelemetry.sdk.trace.export import BatchSpanProcessor
 from opentelemetry.sdk.trace.sampling import ParentBased, Sampler, SamplingResult, TraceIdRatioBased
 from opentelemetry.trace import NonRecordingSpan, SpanContext, TraceFlags
-
-logging.getLogger("opentelemetry").setLevel(logging.DEBUG)
-
-_ch = logging.StreamHandler()
-_ch.setLevel(logging.DEBUG)
-_ch.setFormatter(logging.Formatter("[%(asctime)s] %(name)s: %(levelname)s: %(message)s"))
-logging.getLogger().addHandler(_ch)
-
-logging.getLogger("opentelemetry.wtf").info("tracing.py loading")
 
 def sample_rate(endpoint):
     if endpoint == 'heartbeat':
@@ -65,23 +52,6 @@ class InheritSampleRate(SpanProcessor):
             span.set_attribute('SampleRate', parent_attributes['SampleRate'])
 
 
-def _log_export_response(response, *args, **kwargs):
-    try:
-        partial = ExportTraceServiceResponse.FromString(response.content).partial_success if response.ok else None
-    except Exception:
-        partial = None
-    logging.getLogger("opentelemetry.export").info(
-        "%s -> %s rejected=%s error=%r body=%r", response.url, response.status_code,
-        partial.rejected_spans if partial else None, partial.error_message if partial else None,
-        response.content[:500])
-
-
-def _export_session():
-    session = requests.Session()
-    session.hooks["response"].append(_log_export_response)
-    return session
-
-
 class BeelinePropagator(TextMapPropagator):
     # FIXME: this should go away once everything is using otel, but for now we need to support the old beeline header for beeline apps
     #        technically we should not do this, honeycomb says to go configure your apps to use traceparent headers (what otel supports) instead
@@ -117,8 +87,6 @@ class BeelinePropagator(TextMapPropagator):
 
 
 def init_app(app):
-    logging.getLogger("opentelemetry.wtf").info("tracing.py init_app")
-
     if 'OTEL_TRACES_SAMPLER' in os.environ:
         sampler = None
     else:
@@ -132,14 +100,10 @@ def init_app(app):
     provider.add_span_processor(InheritSampleRate())
 
     if os.environ.get('OTEL_EXPORTER_OTLP_ENDPOINT') or os.environ.get('OTEL_EXPORTER_OTLP_TRACES_ENDPOINT'):
-        logging.getLogger("opentelemetry.wtf").info("tracing.py did load span processor")
-        provider.add_span_processor(BatchSpanProcessor(OTLPSpanExporter(session=_export_session())))
+        provider.add_span_processor(BatchSpanProcessor(OTLPSpanExporter()))
     trace.set_tracer_provider(provider)
     propagate.set_global_textmap(CompositePropagator([propagate.get_global_textmap(), BeelinePropagator()]))
 
     FlaskInstrumentor().instrument_app(app)
     SQLAlchemyInstrumentor().instrument()
     Jinja2Instrumentor().instrument()
-    
-    logging.getLogger("opentelemetry.wtf").info("tracing.py did finish instrumenting")
-
