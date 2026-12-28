@@ -45,7 +45,7 @@ pycparser==3.12 ; implementation_name != 'PyPy' and platform_python_implementati
 pydiscourse==1.7.0
 redis==8.1.0
 requests==2.34.2
-rws-common[otel] @ ./rws-common
+./rws-common[otel]
 sqlalchemy==2.0.55
 stripe==16.0.0
 typing-extensions==4.16.0
