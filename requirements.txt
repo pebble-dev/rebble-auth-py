@@ -29,7 +29,9 @@ opentelemetry-exporter-otlp-proto-http==1.45.1
 opentelemetry-instrumentation==0.66b1
 opentelemetry-instrumentation-flask==0.66b1
 opentelemetry-instrumentation-jinja2==0.66b1
+opentelemetry-instrumentation-requests==0.66b1
 opentelemetry-instrumentation-sqlalchemy==0.66b1
+opentelemetry-instrumentation-urllib==0.66b1
 opentelemetry-instrumentation-wsgi==0.66b1
 opentelemetry-proto==1.45.1
 opentelemetry-sdk==1.45.1
@@ -43,6 +45,7 @@ pycparser==3.12 ; implementation_name != 'PyPy' and platform_python_implementati
 pydiscourse==1.7.0
 redis==8.1.0
 requests==2.34.2
+rws-common[otel] @ https://github.com/pebble-dev/rws-common/archive/refs/heads/master.tar.gz
 sqlalchemy==2.0.55
 stripe==16.0.0
 typing-extensions==4.16.0
